@@ -1,20 +1,32 @@
+
 name: CyberRange checks
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   tests:
+    name: Run Regression Tests
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -v
