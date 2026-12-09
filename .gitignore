@@ -1,0 +1,16 @@
+
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+
+instance/cyberrange.sqlite
+security_reports/*.json
+security_reports/*.html
+
+.idea/
+.vscode/
