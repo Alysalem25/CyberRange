@@ -217,11 +217,23 @@ def leaderboard(cid):
     return page("<h1>Leaderboard</h1><table><tr><th>Team</th><th>Score</th></tr>"+
                 "".join(f"<tr><td>{r['name']}</td><td>{r['score']}</td></tr>" for r in rows)+"</table>")
 
+def can_access_team(team_id, user_id):
+    membership = db().execute(
+        """
+        SELECT 1 FROM members
+        WHERE team_id = ? AND user_id = ?
+        """,
+        (team_id, user_id)
+    ).fetchone()
+
+    return membership is not None
 @app.route("/team/<int:team_id>")
 @login_required
 def team_detail(team_id):
     t=db().execute("SELECT * FROM teams WHERE id=?",(team_id,)).fetchone()
     if not t: abort(404)
+    if not can_access_team(team_id, session["user_id"]):
+        abort(403)
     members=db().execute("SELECT users.username,members.member_role FROM members JOIN users ON users.id=members.user_id WHERE members.team_id=?",(team_id,)).fetchall()
     return page("<h1>Team: "+t["name"]+"</h1><ul>"+"".join(f"<li>{m['username']} — {m['member_role']}</li>" for m in members)+"</ul><a href=/api/team/"+str(team_id)+"/activity>Activity API</a>")
 
@@ -323,6 +335,8 @@ def api_challenge(cid):
 @app.route("/api/team/<int:tid>/activity")
 @login_required
 def api_team_activity(tid):
+    if not can_access_team(tid, session["user_id"]):
+        abort(403)
     rows=db().execute("""SELECT submissions.id,users.username,submissions.submitted_flag,
       submissions.is_correct,submissions.submitted_at FROM submissions JOIN users
       ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC""",(tid,)).fetchall()
