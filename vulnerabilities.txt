@@ -1,0 +1,208 @@
+1/ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+Field:                  Value
+ID:                     CR-001
+Title:                  Privilege Escalation Through Profile Update
+Route:                  POST /profile
+STRIDE:                 Elevation of Privilege
+Attacker:               Authenticated Player
+Expected:               Player cannot change their account role.
+Actual:                 Player can assign themselves the admin role.
+Impact:                 Unauthorized administrative access and control
+                        over administrative functionality.
+Remediation:            Never accept role changes from user-controlled
+                        profile input. Role modifications must only be
+                        performed by authorized administrators.
+                        E       AssertionError: Privilege escalation confirmed: expected 'player', but database contains 'admin'
+E       assert 'admin' == 'player'
+E         
+E         - player
+E         + admin
+tests\test_auth_security.py:25: AssertionError
+================================================================== short test summary info ===================================================================
+FAILED tests/test_auth_security.py::test_player_cannot_promote_themselves - AssertionError: Privilege escalation confirmed: expected 'player', but database contains 'admin'
+==================================================================================
+2/
+Field:                  Value
+ID:                     CR-002
+Title:                  SQL Injection in Search
+Route:                  GET /search?q=<input>
+STRIDE:                 Tampering / Information Disclosure
+Attacker:               Authenticated Player
+Expected:               Search should return only challenges matching
+                        the supplied search term.
+Actual:                 SQL injection payload changes the SQL query
+                        logic and returns all challenges.
+Impact:                 Unauthorized access to challenge information
+                        and potential manipulation of database queries.
+Remediation:            Use parameterized SQL queries instead of
+                        string formatting or concatenation. Never rely
+                        on blocking special characters as the primary
+                        SQL injection defense.
+==================================================================================
+3/ xxxxxxxxxxxxxxxxxxxxxxxxxxx
+Field:                  Value
+ID:                     CR-003
+Title:                  Reflected Cross-Site Scripting in Search
+Route:                  GET /search?q=<input>
+STRIDE:                 Tampering
+Attacker:               Authenticated Player
+Expected:               User input should be displayed as plain text
+                        after proper HTML encoding.
+Actual:                 The tested payload returned an error.
+Impact:                 Not confirmed. If JavaScript execution is
+                        demonstrated, an attacker may execute scripts
+                        in another user's browser.
+Remediation:            Apply context-aware HTML output encoding.
+                        Avoid inserting untrusted input directly into
+                        HTML. Use safe template rendering.
+==================================================================================
+4/
+Field:                  Value
+ID:                     CR-004
+Title:                  Broken Access Control in Team Access
+Route:                  GET /team/<team_id>
+STRIDE:                 Information Disclosure
+Attacker:               Authenticated Player
+Expected:               A player should only access team information
+                        they are authorized to view.
+Actual:                 A player can change the team ID in the URL
+                        and access another team's information.
+Impact:                 Unauthorized disclosure of team membership
+                        and other users' information.
+Remediation:            Implement server-side object-level authorization.
+                        Verify that the authenticated user is a member
+                        of the requested team or has explicit permission
+                        to access it.
+==================================================================================
+5/  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+Field:                  Value
+ID:                     CR-005
+Title:                  Path Traversal in Challenge File Download
+Route:                  GET /challenge-file/<filename>
+STRIDE:                 Information Disclosure
+Attacker:               Authenticated Player
+Expected:               Users should only download files located
+                        inside the designated uploads directory.
+Actual:                 The application constructs file paths using
+                        user-controlled filenames without validating
+                        the final resolved path.
+Impact:                 Potential unauthorized access to files outside
+                        the intended uploads directory.
+Remediation:            Resolve the requested path and verify that it
+                        remains inside the uploads directory. Use
+                        safe filename handling and reject traversal
+                        sequences.
+==================================================================================
+6/ 
+Field:                  Value
+ID:                     CR-006
+Title:                  Insecure File Upload
+Route:                  POST /manage/new
+STRIDE:                 Tampering
+Attacker:               Authenticated Author or Administrator
+Expected:               The application should validate uploaded
+                        filenames, file types, and file sizes.
+Actual:                 The application accepts the original filename
+                        and saves the uploaded file using a path
+                        constructed from user-controlled input.
+Impact:                 Potential unauthorized file placement or
+                        overwrite of files accessible to the application.
+Remediation:            Use secure filename generation, validate
+                        file extensions and actual file content,
+                        enforce file-size limits, and ensure all
+                        uploaded files remain inside the upload directory.
+==================================================================================
+7/ 
+Field:                  Value
+ID:                     CR-007
+Title:                  Duplicate Score Submission
+Route:                  POST /submit/<challenge_id>
+STRIDE:                 Tampering
+Attacker:               Authenticated Player
+Expected:               A team should receive challenge points only
+                        once for each challenge.
+Actual:                 The application inserts a new solve record
+                        whenever a correct flag is submitted, without
+                        checking whether the challenge was solved before.
+Impact:                 Unauthorized score increases and leaderboard
+                        manipulation.
+Remediation:            Check whether the team has already solved the
+                        challenge before awarding points. Enforce a
+                        database uniqueness constraint on team_id
+                        and challenge_id.
+==================================================================================
+8/
+Field:                  Value
+ID:                     CR-008
+Title:                  Sensitive Information Disclosure Through API
+Route:                  GET /api/challenge/<challenge_id>
+STRIDE:                 Information Disclosure
+Attacker:               Authenticated Player
+Expected:               The API should return only information required
+                        by the client and should not expose internal
+                        challenge data.
+Actual:                 The API returns the complete challenge database
+                        record, including the flag_hash field.
+Impact:                 Unauthorized disclosure of sensitive challenge
+                        information and internal application data.
+Remediation:            Return only explicitly approved fields using
+                        a response schema or allowlist. Never expose
+                        flag hashes or other internal database fields.
+==================================================================================
+9/
+Field:                  Value
+ID:                     CR-009
+Title:                  Stored Cross-Site Scripting in Challenge
+                        Description and Announcements
+Route:                  POST /manage/new
+                        POST /manage/announcement
+                        GET /challenge/<challenge_id>
+                        GET /dashboard
+STRIDE:                 Tampering
+Attacker:               Authenticated Author or Administrator
+Expected:               User-provided content should be safely encoded
+                        before being displayed in HTML.
+Actual:                 User-controlled content is stored in the database
+                        and later rendered as HTML without appropriate
+                        output encoding in certain locations.
+Impact:                 Potential JavaScript execution in the browsers
+                        of users who view the affected content.
+Remediation:            Apply context-aware output encoding. Remove
+                        unsafe rendering of user-controlled content
+                        and sanitize HTML if rich text is required.
+==================================================================================
+10/
+Field:                  Value
+ID:                     CR-010
+Title:                  Hardcoded Default Flask Secret Key
+Route:                  Application Configuration
+STRIDE:                 Spoofing / Elevation of Privilege
+Attacker:               Attacker with knowledge of the default secret
+Expected:               The application should use a strong,
+                        unpredictable secret key provided securely
+                        through environment configuration.
+Actual:                 The application uses a hardcoded fallback
+                        secret key when the SECRET_KEY environment
+                        variable is not configured.
+Impact:                 If the known fallback key is active, an attacker
+                        may be able to forge or modify Flask session
+                        cookies, potentially impersonating users.
+Remediation:            Remove the hardcoded fallback. Require a strong
+                        secret key from a secure environment variable
+                        or secret manager, and rotate any exposed key.
+==================================================================================
+11/
+Field:                  Value
+ID:                     CR-011
+Title:                  SQL Injection in Search
+Route:                  POST /login
+STRIDE:                 Tampering
+Attacker:               UnAuthenticated User
+Expected:               login should give Invalid credentials.
+Actual:                 return error.
+Impact:                 error ,stop the program.
+Remediation:            Use parameterized SQL queries instead of
+                        string formatting or concatenation. Never rely
+                        on blocking special characters as the primary
+                        SQL injection defense.
+==================================================================================
