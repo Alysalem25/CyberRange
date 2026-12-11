@@ -1,0 +1,12 @@
+POST http://127.0.0.1:5000/manage/new
+Content-Type: application/x-www-form-urlencoded
+
+{
+    "title": "Test Challenge",
+    "category": "Web",
+    "description": "A simple test challenge",
+    "points": 100,
+    "flag": "flag{test_flag}",
+    "hint": "This is a test hint",
+    "file_name": "../try.text"
+}
